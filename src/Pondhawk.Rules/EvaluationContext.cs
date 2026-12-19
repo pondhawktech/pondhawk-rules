@@ -197,6 +197,28 @@ public sealed class EvaluationContext
     }
 
 
+    /// <summary>
+    /// Inserts a fact reached from another fact by a validation cascade and records its path.
+    /// Only the same instance counts as already present, so equal items of a collection are each validated.
+    /// </summary>
+    internal void CascadeFact(object fact, string path)
+    {
+        Guard.IsNotNull(fact);
+
+        if (_SelectorFromFact(fact) != 0)
+            return;
+
+        if (Space.InsertInstance(fact) && !string.IsNullOrEmpty(path))
+            FactPaths[fact] = path;
+
+        InsertionsOccurred = true;
+    }
+
+    private Dictionary<object, string> FactPaths { get; } = new(ReferenceEqualityComparer.Instance);
+
+    internal string GetFactPath(object fact) => FactPaths.GetValueOrDefault(fact, "");
+
+
     internal void ModifyFact(object fact)
     {
         Guard.IsNotNull(fact);
@@ -247,15 +269,31 @@ public sealed class EvaluationContext
     internal void Event(RuleEvent.EventCategory category, string group, string template, params object[] parameters)
     {
 
-
         Guard.IsNotNullOrWhiteSpace(template);
 
         var message = parameters.Length == 0 ? template : string.Format(System.Globalization.CultureInfo.InvariantCulture, template, parameters);
+
+        _AddEvent(category, group, "", template, message);
+
+    }
+
+
+    internal void ValidationEvent(RuleEvent.EventCategory category, string group, string path, string message)
+    {
+        Guard.IsNotNullOrWhiteSpace(message);
+
+        _AddEvent(category, group, path, message, message);
+    }
+
+
+    private void _AddEvent(RuleEvent.EventCategory category, string group, string path, string template, string message)
+    {
 
         var theEvent = new RuleEvent
         {
             Category = category,
             Group = group,
+            Path = path,
             RuleName = CurrentRuleName,
             MessageTemplate = template,
             Message = message

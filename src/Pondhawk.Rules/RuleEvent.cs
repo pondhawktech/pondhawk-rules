@@ -31,6 +31,12 @@ public sealed class RuleEvent : IEquatable<RuleEvent>
     /// <summary>Gets the logical group this event belongs to.</summary>
     public string Group { get; init; } = "";
 
+    /// <summary>
+    /// Gets the path of the validated member from the fact passed to the evaluation, e.g. <c>Patch.Switches.Added[2].Pattern</c>.
+    /// Empty when the event does not come from a validation or the path is not known.
+    /// </summary>
+    public string Path { get; init; } = "";
+
     /// <summary>Gets the unformatted message template for this event.</summary>
     public string MessageTemplate { get; init; } = "";
 
@@ -49,6 +55,7 @@ public sealed class RuleEvent : IEquatable<RuleEvent>
         return Category == other.Category &&
                string.Equals(RuleName, other.RuleName, StringComparison.Ordinal) &&
                string.Equals(Group, other.Group, StringComparison.Ordinal) &&
+               string.Equals(Path, other.Path, StringComparison.Ordinal) &&
                string.Equals(Message, other.Message, StringComparison.Ordinal);
     }
 
@@ -56,6 +63,6 @@ public sealed class RuleEvent : IEquatable<RuleEvent>
     public override bool Equals(object obj) => Equals(obj as RuleEvent);
 
     /// <inheritdoc />
-    public override int GetHashCode() => HashCode.Combine(Category, RuleName, Group, Message);
+    public override int GetHashCode() => HashCode.Combine(Category, RuleName, Group, Path, Message);
 
 }

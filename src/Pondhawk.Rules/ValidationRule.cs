@@ -2,6 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using CommunityToolkit.Diagnostics;
 using Pondhawk.Rules.Builder;
 using Pondhawk.Rules.Evaluation;
@@ -154,18 +155,12 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
         var factName = typeof(TFact).GetConciseName();
 
-        var propName = "";
-        var groupName = factName;
-        if (extractorEx.Body is MemberExpression body)
-        {
-            propName = body.Member.Name;
-            groupName = $"{factName}.{body.Member.Name}";
-
-        }
+        var propName = MemberPath.LastMember(extractorEx);
+        var groupName = propName.Length == 0 ? factName : $"{factName}.{propName}";
 
         var extractor = extractorEx.Compile();
 
-        var validator = new Validator<TFact, TType>(this, groupName, propName, extractor);
+        var validator = new Validator<TFact, TType>(this, groupName, propName, extractor) { MemberPath = MemberPath.FromExpression(extractorEx) };
         TypeValidator = validator;
 
         return validator;
@@ -185,19 +180,13 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
         var factName = typeof(TFact).Name;
 
-        var propName = "";
-        var groupName = factName;
-        if (extractorEx.Body is MemberExpression body)
-        {
-            propName = body.Member.Name;
-            groupName = $"{factName}.{body.Member.Name}";
-
-        }
+        var propName = MemberPath.LastMember(extractorEx);
+        var groupName = propName.Length == 0 ? factName : $"{factName}.{propName}";
 
 
         var extractor = extractorEx.Compile();
 
-        var validator = new EnumerableValidator<TFact, TType>(this, groupName, propName, extractor);
+        var validator = new EnumerableValidator<TFact, TType>(this, groupName, propName, extractor) { MemberPath = MemberPath.FromExpression(extractorEx) };
         TypeValidator = validator;
 
         return validator;
@@ -211,11 +200,18 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
     /// </summary>
     /// <typeparam name="TRef">The type of the referenced object to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the referenced object from the fact.</param>
-    public void Cascade<TRef>(Func<TFact, TRef> extractor) where TRef : class
+    /// <param name="path">
+    /// The path of the referenced object from the fact, for <see cref="RuleEvent.Path"/>. Give it when the extractor is not a plain
+    /// member path such as <c>x =&gt; x.Order?.Customer</c>; otherwise it is read from the extractor.
+    /// </param>
+    /// <param name="extractorSource">Filled in by the compiler. Do not pass it.</param>
+    public void Cascade<TRef>(Func<TFact, TRef> extractor, string path = null, [CallerArgumentExpression(nameof(extractor))] string extractorSource = null) where TRef : class
     {
         Guard.IsNotNull(extractor);
 
-        CascadeAction = f => _CascadeReference(extractor(f));
+        var memberPath = path ?? MemberPath.FromSource(extractorSource);
+
+        CascadeAction = f => _CascadeReference(extractor(f), _ChildPath(f, memberPath));
     }
 
 
@@ -225,26 +221,43 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
     /// </summary>
     /// <typeparam name="TChild">The element type of the child collection to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the child collection from the fact.</param>
-    public void CascadeAll<TChild>(Func<TFact, IEnumerable<TChild>> extractor) where TChild : class
+    /// <param name="path">
+    /// The path of the collection from the fact, for <see cref="RuleEvent.Path"/>. Give it when the extractor is not a plain
+    /// member path such as <c>x =&gt; x.Order?.Items</c>; otherwise it is read from the extractor.
+    /// </param>
+    /// <param name="extractorSource">Filled in by the compiler. Do not pass it.</param>
+    public void CascadeAll<TChild>(Func<TFact, IEnumerable<TChild>> extractor, string path = null, [CallerArgumentExpression(nameof(extractor))] string extractorSource = null) where TChild : class
     {
         Guard.IsNotNull(extractor);
 
-        CascadeAction = f => _CascadeCollection(extractor(f));
+        var memberPath = path ?? MemberPath.FromSource(extractorSource);
+
+        CascadeAction = f => _CascadeCollection(extractor(f), _ChildPath(f, memberPath));
     }
 
-    private static void _CascadeReference(object reference)
+    // An unknown member path makes the child's own path unknown, so its violations are reported relative to the child.
+    private static string _ChildPath(TFact fact, string memberPath)
+    {
+        return memberPath is null ? null : MemberPath.Combine(RuleThreadLocalStorage.CurrentContext.GetFactPath(fact), memberPath);
+    }
+
+    private static void _CascadeReference(object reference, string path)
     {
         if (reference is not null)
-            RuleThreadLocalStorage.CurrentContext.InsertFact(reference);
+            RuleThreadLocalStorage.CurrentContext.CascadeFact(reference, path);
     }
 
-    private static void _CascadeCollection(IEnumerable<object> children)
+    private static void _CascadeCollection(IEnumerable<object> children, string path)
     {
         if (children is null)
             return;
 
+        var index = 0;
         foreach (var o in children)
-            _CascadeReference(o);
+        {
+            _CascadeReference(o, path is null ? null : path + MemberPath.Index(index));
+            index++;
+        }
     }
 
 
