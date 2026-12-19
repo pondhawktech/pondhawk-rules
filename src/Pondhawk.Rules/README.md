@@ -158,11 +158,15 @@ Built-in validators for common types:
 | Type | Extensions |
 |------|-----------|
 | `string` | `Required`, `IsEmail`, `MinLength`, `MaxLength`, `Matches`, `StartsWith`, `Contains` |
-| `int/long/decimal/double` | `IsGreaterThan`, `IsLessThan`, `IsBetween`, `IsEqualTo`, `IsPositive`, `IsNegative` |
+| `int/long/decimal/double` | `IsGreaterThan`, `IsLessThan`, `IsBetween`, `IsEqual`, `IsPositive`, `IsNegative` |
 | `DateTime` | `Required`, `IsInFuture`, `IsInPast`, `IsBetween`, `IsToday`, `IsWeekday` |
 | `bool` | `IsTrue`, `IsFalse` |
 | `Enum` | `IsInEnum`, `IsEnumName` |
 | `IEnumerable<T>` | `Required`, `IsEmpty`, `IsNotEmpty`, `Has`, `HasNone`, `HasCount`, `HasCountBetween` |
+
+The numeric extensions also work on nullable values (`int?`, `decimal?`, `DateTime?`, …). A null value passes every check except `Required`, `IsNotNull` and `HasValue`; on a nullable value, `Required` accepts zero.
+
+On a validation rule, `Cascade` and `CascadeAll` always fire by default. Add `When`/`And`/`Unless` to make the cascade conditional. Null references, collections and elements are skipped.
 
 ## Exceptions
 

@@ -207,6 +207,7 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
     /// <summary>
     /// Configures this rule to cascade a referenced object into the fact space for further validation.
+    /// Always fires unless a <c>When</c>/<c>And</c>/<c>Unless</c> condition is added. A null reference is skipped.
     /// </summary>
     /// <typeparam name="TRef">The type of the referenced object to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the referenced object from the fact.</param>
@@ -214,12 +215,13 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
     {
         Guard.IsNotNull(extractor);
 
-        CascadeAction = f => RuleThreadLocalStorage.CurrentContext.InsertFact(extractor(f));
+        CascadeAction = f => _CascadeReference(extractor(f));
     }
 
 
     /// <summary>
     /// Configures this rule to cascade all elements of a child collection into the fact space for further validation.
+    /// Always fires unless a <c>When</c>/<c>And</c>/<c>Unless</c> condition is added. A null collection or null element is skipped.
     /// </summary>
     /// <typeparam name="TChild">The element type of the child collection to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the child collection from the fact.</param>
@@ -230,10 +232,19 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
         CascadeAction = f => _CascadeCollection(extractor(f));
     }
 
+    private static void _CascadeReference(object reference)
+    {
+        if (reference is not null)
+            RuleThreadLocalStorage.CurrentContext.InsertFact(reference);
+    }
+
     private static void _CascadeCollection(IEnumerable<object> children)
     {
+        if (children is null)
+            return;
+
         foreach (var o in children)
-            RuleThreadLocalStorage.CurrentContext.InsertFact(o);
+            _CascadeReference(o);
     }
 
 
@@ -244,11 +255,11 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
         var fact = (TFact)offered[0];
 
-        if (CascadeAction is not null)
-            return this;
-
         if (Predicates.Count > 0 && Predicates.Any(cond => !cond(fact)))
             return null;
+
+        if (CascadeAction is not null)
+            return this;
 
         if (TypeValidator.Conditions.Select(cond => cond(fact)).Any(result => !result))
             return this;
