@@ -166,7 +166,7 @@ Built-in validators for common types:
 
 The numeric extensions also work on nullable values (`int?`, `decimal?`, `DateTime?`, …). A null value passes every check except `Required`, `IsNotNull` and `HasValue`; on a nullable value, `Required` accepts zero.
 
-On a validation rule, `Cascade` and `CascadeAll` run only when the rule's `When`/`And`/`Unless` conditions hold, and skip null references, collections and elements.
+On a validation rule, `Cascade` and `CascadeAll` always fire by default. Add `When`/`And`/`Unless` to make the cascade conditional. Null references, collections and elements are skipped.
 
 ## Exceptions
 

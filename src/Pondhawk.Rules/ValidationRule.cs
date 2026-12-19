@@ -207,7 +207,7 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
     /// <summary>
     /// Configures this rule to cascade a referenced object into the fact space for further validation.
-    /// Preconditions (<c>When</c>/<c>And</c>/<c>Unless</c>) apply, and a null reference is skipped.
+    /// Always fires unless a <c>When</c>/<c>And</c>/<c>Unless</c> condition is added. A null reference is skipped.
     /// </summary>
     /// <typeparam name="TRef">The type of the referenced object to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the referenced object from the fact.</param>
@@ -221,7 +221,7 @@ public class ValidationRule<TFact> : AbstractRule, IValidationRule<TFact>
 
     /// <summary>
     /// Configures this rule to cascade all elements of a child collection into the fact space for further validation.
-    /// Preconditions (<c>When</c>/<c>And</c>/<c>Unless</c>) apply, and a null collection or null element is skipped.
+    /// Always fires unless a <c>When</c>/<c>And</c>/<c>Unless</c> condition is added. A null collection or null element is skipped.
     /// </summary>
     /// <typeparam name="TChild">The element type of the child collection to cascade.</typeparam>
     /// <param name="extractor">A function that extracts the child collection from the fact.</param>

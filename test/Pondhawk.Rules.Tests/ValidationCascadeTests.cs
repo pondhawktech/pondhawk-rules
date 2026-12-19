@@ -20,6 +20,32 @@ public class ValidationCascadeTests
 
     private static Person WithInvalidAddress(bool active) => new() { IsActive = active, Addresses = [new Address()] };
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Cascade_WithoutCondition_AlwaysFires(bool active)
+    {
+        var single = AddressRules();
+        single.AddValidation<Person>("cascade").Cascade(p => p.Addresses[0]);
+        single.Validate(WithInvalidAddress(active)).Violations.Count.ShouldBe(1);
+
+        var all = AddressRules();
+        all.AddValidation<Person>("cascade").CascadeAll(p => p.Addresses);
+        all.Validate(WithInvalidAddress(active)).Violations.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void Cascade_WithoutCondition_FiresWhenFactHasNoViolations()
+    {
+        var ruleSet = new RuleSet();
+        ruleSet.AddValidation<Person>("cascade").CascadeAll(p => p.Addresses);
+
+        var result = ruleSet.Validate(new Person { Addresses = null });
+
+        result.IsValid.ShouldBeTrue();
+        result.Results.TotalFired.ShouldBe(1);
+    }
+
     [Fact]
     public void CascadeAll_HonorsWhenAndUnless()
     {
