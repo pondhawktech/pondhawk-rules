@@ -31,6 +31,9 @@ public abstract class BaseValidator<TFact>
 
     private string Group { get; }
 
+    /// <summary>The path of the validated member from the fact that declares the rule.</summary>
+    internal string MemberPath { get; init; } = "";
+
     private ValidationRule<TFact> Rule { get; }
 
 
@@ -85,7 +88,7 @@ public abstract class BaseValidator<TFact>
     }
 
 
-    private static void _BuildMessage(TFact fact, RuleEvent.EventCategory category, string group, string template, Func<TFact, object>[] parameters)
+    private void _BuildMessage(TFact fact, RuleEvent.EventCategory category, string group, string template, Func<TFact, object>[] parameters)
     {
         int len = parameters.Length;
 
@@ -97,6 +100,9 @@ public abstract class BaseValidator<TFact>
         }
 
         string desc = len == 0 ? template : string.Format(System.Globalization.CultureInfo.InvariantCulture, template, markers);
-        RuleThreadLocalStorage.CurrentContext.Event(category, group, desc);
+
+        var context = RuleThreadLocalStorage.CurrentContext;
+        var path = Util.MemberPath.Combine(context.GetFactPath(fact), MemberPath);
+        context.ValidationEvent(category, group, path, desc);
     }
 }

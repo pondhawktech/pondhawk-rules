@@ -55,7 +55,8 @@ public abstract class ValidationBuilder<TFact> : AbstractRuleBuilder, IBuilder
         var fullSetName = $"{nameSpace}.{SetName}";
 
         var factName = typeof(TFact).GetConciseName();
-        var ruleName = (extractor.Body is MemberExpression body ? $"{factName}.{body.Member.Name}" : factName);
+        var memberName = MemberPath.LastMember(extractor);
+        var ruleName = memberName.Length == 0 ? factName : $"{factName}.{memberName}";
 
         var rule = new ValidationRule<TFact>(fullSetName, ruleName);
 
@@ -214,7 +215,8 @@ public abstract class ValidationBuilder<TFact> : AbstractRuleBuilder, IBuilder
         var fullSetName = $"{nameSpace}.{SetName}";
 
         var factName = typeof(TFact).GetConciseName();
-        var ruleName = (extractor.Body is MemberExpression body ? $"{factName}.{body.Member.Name}" : factName);
+        var memberName = MemberPath.LastMember(extractor);
+        var ruleName = memberName.Length == 0 ? factName : $"{factName}.{memberName}";
 
         var rule = new ValidationRule<TFact>(fullSetName, ruleName);
 

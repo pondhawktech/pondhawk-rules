@@ -11,6 +11,7 @@ public sealed class FactSpace
 
     private List<object> Facts { get; } = [];
     private HashSet<object> Guard { get; } = [];
+    private HashSet<object> _instances;
 
     private Dictionary<Type, Schema> SchemaMap { get; } = new();
     internal List<Schema> Schema { get; } = [];
@@ -115,6 +116,28 @@ public sealed class FactSpace
 
     internal void InsertFact(object fact) => Add(fact);
 
+    /// <summary>Inserts a fact unless this same instance is already present. An equal but distinct instance is inserted.</summary>
+    internal bool InsertInstance(object fact)
+    {
+        _instances ??= new HashSet<object>(Facts, ReferenceEqualityComparer.Instance);
+
+        if (_instances.Contains(fact))
+            return false;
+
+        _Store(fact);
+
+        return true;
+    }
+
+    private void _Store(object fact)
+    {
+        Facts.Add(fact);
+        Guard.Add(fact);
+        _instances?.Add(fact);
+
+        _InternalAdd(fact, (Facts.Count - 1));
+    }
+
     internal void ModifyFact(int selectorIndex)
     {
         var identityIndex = SelectorMap[selectorIndex];
@@ -145,13 +168,7 @@ public sealed class FactSpace
     {
 
         foreach (var f in facts.Where(f => !Guard.Contains(f)))
-        {
-
-            Facts.Add(f);
-            Guard.Add(f);
-
-            _InternalAdd(f, (Facts.Count - 1));
-        }
+            _Store(f);
 
     }
 

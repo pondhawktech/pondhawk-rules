@@ -168,6 +168,22 @@ The numeric extensions also work on nullable values (`int?`, `decimal?`, `DateTi
 
 On a validation rule, `Cascade` and `CascadeAll` always fire by default. Add `When`/`And`/`Unless` to make the cascade conditional. Null references, collections and elements are skipped.
 
+### Violation paths
+
+`RuleEvent.Path` gives the full path of the validated member from the fact you passed in, with an index for collection items:
+
+```csharp
+rules.AddValidation<UpdateOrder>("items").CascadeAll(u => u.Patch.Items);
+rules.AddValidation<OrderItem>("sku").Assert(i => i.Sku).Required();
+
+// violation.Path  == "Patch.Items[2].Sku"
+// violation.Group == "OrderItem.Sku"
+```
+
+- The path follows validation-rule cascades, whose extractor must be a plain member path (`?.` and `!` are fine). For any other extractor, pass the path: `CascadeAll(u => u.GetItems(), "Patch.Items")`. Without it, the path starts at the child.
+- An object instance that is reachable by several paths is validated once, and reported with the first path.
+- `Path` is empty when the validation is not on a member path, and for events from ordinary rules.
+
 ## Exceptions
 
 - `ViolationsExistException` -- Evaluation produced violation events (default: thrown automatically).
